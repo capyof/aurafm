@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURAFM — Twoja muzyka. Twój klimat. Twoje radio.</title>
+    <meta name="description" content="AURAFM — słuchaj radia online, sprawdź ramówkę, aktualnie grane utwory oraz AURAFM TOP 100.">
+    
+    <!-- Open Graph SEO -->
+    <meta property="og:title" content="AURAFM — Twoja muzyka. Twój klimat. Twoje radio.">
+    <meta property="og:description" content="Słuchaj radia internetowego AURAFM na żywo w najwyższej jakości dźwięku.">
+    <meta property="og:type" content="website">
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        aura: {
+                            bg: '#05000a',
+                            card: '#0d021a',
+                            border: 'rgba(147, 51, 234, 0.25)',
+                            primary: '#a855f7',
+                            hover: '#9333ea',
+                            accent: '#f43f5e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Font Awesome / Lucide Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Dedykowane style animacji i scrollbara */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #05000a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b0764;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #7e22ce;
+        }
+        .glow-effect {
+            box-shadow: 0 0 25px rgba(168, 85, 247, 0.35);
+        }
+    </style>
+</head>
+<body class="bg-[#05000a] text-gray-100 font-sans selection:bg-purple-600 selection:text-white flex flex-col min-h-screen relative overflow-x-hidden">
+
+    <!-- DEKORACJE TŁA EFEKT GLOW -->
+    <div class="fixed top-0 left-1/4 w-[500px] h-[500px] bg-purple-900/20 rounded-full blur-[140px] pointer-events-none z-0"></div>
+    <div class="fixed bottom-10 right-10 w-[400px] h-[400px] bg-fuchsia-900/15 rounded-full blur-[160px] pointer-events-none z-0"></div>
+
+    <!-- AUDIO ELEMENT -->
+    <audio id="audio-player" crossorigin="anonymous"></audio>
+
+    <!-- ==========================================
+        NAVBAR (STICKY & RESPONSIVE)
+    ========================================== -->
+    <header class="sticky top-0 z-50 backdrop-blur-md bg-[#05000a]/85 border-b border-purple-900/30 transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            
+            <!-- LOGO AURAFM (PLIK GRAFICZNY PNG) -->
+            <a href="#hero" class="flex items-center gap-2 group h-10 py-1">
+                <img 
+                    src="logo.png" 
+                    alt="AURAFM Logo" 
+                    class="h-full w-auto object-contain drop-shadow-[0_0_12px_rgba(168,85,247,0.4)]"
+                    onerror="this.onerror=null; this.src='aurademo2.png';"
+                />
+            </a>
+
+            <!-- MENU DESKTOP -->
+            <nav class="hidden md:flex items-center space-x-8">
+                <a href="#hero" class="text-sm font-medium hover:text-purple-400 transition-colors">Start</a>
+                <a href="#now-playing" class="text-sm font-medium hover:text-purple-400 transition-colors">Radio</a>
+                <a href="#schedule" class="text-sm font-medium hover:text-purple-400 transition-colors">Ramówka</a>
+                <a href="#top100" class="text-sm font-medium hover:text-purple-400 transition-colors">Top 100</a>
+                <a href="#djs" class="text-sm font-medium hover:text-purple-400 transition-colors">Prowadzący</a>
+                <a href="#contact" class="text-sm font-medium hover:text-purple-400 transition-colors">Kontakt</a>
+            </nav>
+
+            <!-- PRZYCISK NA ŻYWO (DESKTOP) -->
+            <div class="hidden md:flex items-center gap-4">
+                <button onclick="togglePlay()" id="btn-nav-play" class="btn-play-trigger flex items-center gap-3 px-6 py-2.5 rounded-full text-sm font-bold tracking-wider uppercase bg-purple-600 hover:bg-purple-500 text-white transition-all shadow-lg shadow-purple-950/80 hover:scale-105">
+                    <i class="fa-solid fa-play text-xs"></i>
+                    <span id="btn-nav-text">▶ SŁUCHAJ NA ŻYWO</span>
+                </button>
+            </div>
+
+            <!-- HAMBURGER BUTTON (MOBILE) -->
+            <div class="md:hidden flex items-center gap-2">
+                <button onclick="togglePlay()" class="p-2.5 rounded-full bg-purple-600 text-white hover:bg-purple-500 transition-colors">
+                    <i class="fa-solid fa-play text-sm"></i>
+                </button>
+                <button onclick="toggleMobileMenu()" class="p-2 text-gray-300 hover:text-white">
+                    <i class="fa-solid fa-bars text-2xl" id="menu-icon"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- MENU MOBILNE -->
+        <div id="mobile-menu" class="hidden md:hidden bg-[#0a0214] border-b border-purple-900/40 px-4 pt-4 pb-6 space-y-4">
+            <a href="#hero" onclick="toggleMobileMenu()" class="block py-2 text-base font-medium text-gray-200 hover:text-purple-400">Start</a>
+            <a href="#now-playing" onclick="toggleMobileMenu()" class="block py-2 text-base font-medium text-gray-200 hover:text-purple-400">Radio Na Żywo</a>
+            <a href="#schedule" onclick="toggleMobileMenu()" class="block py-2 text-base font-medium text-gray-200 hover:text-purple-400">Ramówka</a>
+            <a href="#top100" onclick="toggleMobileMenu()" class="block py-2 text-base font-medium text-gray-200 hover:text-purple-400">Top 100</a>
+            <a href="#djs" onclick="toggleMobileMenu()" class="block py-2 text-base font-medium text-gray-200 hover:text-purple-400">Prowadzący</a>
+            <a href="#contact" onclick="toggleMobileMenu()" class="block py-2 text-base font-medium text-gray-200 hover:text-purple-400">Kontakt</a>
+        </div>
+    </header>
+
+    <!-- BANER INFORMACYJNY DLA MOCK DANYCH -->
+    <div id="fallback-banner" class="hidden bg-purple-950/80 border-b border-purple-800/50 py-1.5 px-4 text-center text-xs text-purple-200 flex items-center justify-center gap-2 z-40">
+        <i class="fa-solid fa-circle-info text-purple-400"></i>
+        <span>Tryb demonstracyjny metadanych (Oczekiwanie na połączenie z serwerem AzuraCast).</span>
+    </div>
+
+    <!-- ==========================================
+        HERO SECTION
+    ========================================== -->
+    <section id="hero" class="relative pt-12 pb-20 md:pt-24 md:pb-32 overflow-hidden flex items-center min-h-[85vh]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 w-full">
+            <div class="grid lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- HASEŁKA I PRZYCISKI -->
+                <div class="lg:col-span-7 space-y-8 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-950/60 border border-purple-700/50 text-purple-300 text-xs font-semibold uppercase tracking-widest backdrop-blur-sm">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                        <span>STREAMING INTERNETOWY 24/7</span>
+                    </div>
+
+                    <h1 class="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-none">
+                        Twoja muzyka. <br />
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-fuchsia-400 to-pink-500">
+                            Twój klimat.
+                        </span> <br />
+                        Twoje radio.
+                    </h1>
+
+                    <p class="text-lg sm:text-xl text-gray-300 max-w-2xl mx-auto lg:mx-0 font-light leading-relaxed">
+                        AURAFM to synteza najnowszych brzmień elektronicznych, klubowych i synthwave.
+                        Słuchaj na żywo z dowolnego urządzenia w nieskazitelnej jakości dźwięku.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start pt-4">
+                        <button onclick="togglePlay()" class="px-8 py-4 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-bold text-base tracking-wide transition-all transform hover:-translate-y-0.5 shadow-xl shadow-purple-950/80 flex items-center justify-center gap-3">
+                            <i class="fa-solid fa-play text-sm" id="hero-btn-icon"></i>
+                            <span id="hero-btn-text">▶ SŁUCHAJ TERAZ</span>
+                        </button>
+
+                        <a href="#schedule" class="px-8 py-4 rounded-full bg-purple-950/40 hover:bg-purple-900/40 border border-purple-700/40 text-purple-200 font-semibold text-base transition-all flex items-center justify-center gap-2 backdrop-blur-sm">
+                            <i class="fa-regular fa-calendar"></i>
+                            <span>ZOBACZ RAMÓWKĘ</span>
+                        </a>
+                    </div>
+
+                    <!-- STATYSTYKI -->
+                    <div class="pt-8 border-t border-purple-900/30 grid grid-cols-3 gap-4 max-w-md mx-auto lg:mx-0 text-center lg:text-left">
+                        <div>
+                            <div class="text-2xl font-bold text-white" id="stat-listeners">1,420</div>
+                            <div class="text-xs text-purple-300/70 uppercase tracking-wider">Słuchaczy teraz</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-purple-400">HQ 320k</div>
+                            <div class="text-xs text-purple-300/70 uppercase tracking-wider">Jakość Audio</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-pink-400">24/7</div>
+                            <div class="text-xs text-purple-300/70 uppercase tracking-wider">Bez Przerw</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ODTWARZACZ WIZUALNY HERO -->
+                <div class="lg:col-span-5 flex justify-center">
+                    <div class="relative w-full max-w-md aspect-square rounded-3xl p-1 bg-gradient-to-b from-purple-500/30 via-purple-900/20 to-transparent shadow-2xl backdrop-blur-md">
+                        <div class="w-full h-full bg-[#0d021a] rounded-[22px] p-6 flex flex-col justify-between relative overflow-hidden border border-purple-800/30">
+                            
+                            <!-- TŁO BLUR OKŁADKI -->
+                            <div id="hero-bg-art" class="absolute inset-0 opacity-20 bg-cover bg-center blur-lg transition-all duration-700" style="background-image: url('https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=600&q=80');"></div>
+                            
+                            <!-- STATUS ON AIR -->
+                            <div class="flex items-center justify-between relative z-10">
+                                <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/80 border border-red-600/50 text-red-400 text-xs font-bold tracking-wider">
+                                    <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                                    ON AIR
+                                </div>
+                                <span class="text-xs text-purple-300/70 font-mono">AURAFM LIVE</span>
+                            </div>
+
+                            <!-- DUŻA OKŁADKA -->
+                            <div class="my-auto relative z-10 flex flex-col items-center text-center">
+                                <img id="hero-song-art" src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=600&q=80" alt="Okładka utworu" class="w-48 h-48 rounded-2xl object-cover shadow-2xl border-2 border-purple-500/30 transition-transform duration-500">
+                                <h3 id="hero-song-title" class="mt-6 text-xl font-bold text-white line-clamp-1">Midnight City Lights</h3>
+                                <p id="hero-song-artist" class="text-purple-300 text-sm font-medium mt-1">Aura Soundscape & Synthwave</p>
+                                <span id="hero-song-album" class="text-xs text-purple-400/60 mt-0.5">Neon Dreams 2026</span>
+                            </div>
+
+                            <!-- EQUALIZER CANVAS -->
+                            <div class="relative z-10 w-full">
+                                <canvas id="visualizer-canvas" width="320" height="35" class="w-full h-8 rounded-lg opacity-80"></canvas>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+        TERAZ NA ANTENIE & OSTATNIO GRANE
+    ========================================== -->
+    <section id="now-playing" class="py-16 bg-[#0a0115] border-y border-purple-900/30 relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-purple-400 mb-2">Transmisja na żywo</h2>
+                <p class="text-3xl font-extrabold text-white">TERAZ NA ANTENIE</p>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- GŁÓWNY PANEL TERAZ NA ANTENIE -->
+                <div class="lg:col-span-7 bg-gradient-to-br from-[#120324] to-[#080010] p-6 sm:p-8 rounded-3xl border border-purple-800/40 shadow-xl flex flex-col sm:flex-row gap-6 items-center">
+                    <img id="now-song-art" src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=600&q=80" alt="Okładka" class="w-36 h-36 sm:w-44 sm:h-44 rounded-2xl object-cover shadow-2xl border border-purple-500/20 flex-shrink-0">
+
+                    <div class="flex-1 text-center sm:text-left">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-900/50 text-purple-300 text-xs font-semibold mb-3 border border-purple-700/30">
+                            <i class="fa-solid fa-radio text-purple-400"></i>
+                            <span id="now-playlist-title">Audycja: AURAFM Main Mix</span>
+                        </div>
+
+                        <h3 id="now-song-title" class="text-2xl sm:text-3xl font-extrabold text-white leading-tight mb-2">
+                            Midnight City Lights
+                        </h3>
+                        <p id="now-song-artist" class="text-lg text-purple-300 font-medium mb-4">
+                            Aura Soundscape & Synthwave
+                        </p>
+
+                        <div class="flex items-center justify-center sm:justify-start gap-4 text-xs text-gray-400">
+                            <span class="flex items-center gap-1.5">
+                                <i class="fa-solid fa-users text-purple-400"></i>
+                                <span id="now-listeners-count">1420 Słuchaczy</span>
+                            </span>
+                            <span>•</span>
+                            <span class="flex items-center gap-1.5">
+                                <i class="fa-solid fa-headphones text-purple-400"></i>
+                                Prowadzący: <span id="now-host-name">DJ Alex Night</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- OSTATNIO GRANE -->
+                <div class="lg:col-span-5 bg-[#0d021a] p-6 rounded-3xl border border-purple-900/30">
+                    <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+                        <i class="fa-regular fa-clock text-purple-400"></i>
+                        OSTATNIO GRANE
+                    </h3>
+
+                    <div id="history-container" class="space-y-3">
+                        <!-- Wypełyiane dynamicznie przez JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+        RAMÓWKA (SCHEDULE)
+    ========================================== -->
+    <section id="schedule" class="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-purple-400 mb-2">Program Radiowy</h2>
+            <p class="text-3xl font-extrabold text-white">RAMÓWKA TYGODNIOWA</p>
+        </div>
+
+        <!-- DNI TYGODNIA -->
+        <div class="flex flex-wrap justify-center gap-2 mb-10" id="schedule-days-container">
+            <!-- Wypełniane przez JS -->
+        </div>
+
+        <!-- AUDYCJE DLA DNIA -->
+x
+
+    <!-- ==========================================
+        PROWADZĄCY / DJS
+    ========================================== -->
+    <section id="djs" class="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-purple-400 mb-2">Zespół Antenowy</h2>
+            <p class="text-3xl font-extrabold text-white">NASI PROWADZĄCY</p>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6" id="djs-container">
+            <!-- Dynamicznie ładowane z JS -->
+        </div>
+    </section>
+
+    <!-- ==========================================
+        KONTAKT
+    ========================================== -->
+    <section id="contact" class="py-20 bg-[#0a0115] border-t border-purple-900/30 relative z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid lg:grid-cols-12 gap-12 items-center">
+                
+                <div class="lg:col-span-5 space-y-6">
+                    <h2 class="text-xs font-bold uppercase tracking-widest text-purple-400">Napisz do nas</h2>
+                    <p class="text-3xl font-extrabold text-white">SKONTAKTUJ SIĘ Z AURA FM</p>
+                    <p class="text-sm text-gray-300 leading-relaxed">
+                        Masz propozycję muzyczną, chcesz nawiązać współpracę reklamową lub wysłać pozdrowienia na antenę? Wypełnij formularz.
+                    </p>
+
+                    <div class="space-y-4 pt-4">
+                        <div class="flex items-center gap-3 text-sm text-purple-200">
+                            <i class="fa-regular fa-envelope text-purple-400 text-lg"></i>
+                            <span>kontakt@aurafm.pl</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-sm text-purple-200">
+                            <i class="fa-solid fa-tower-cell text-purple-400 text-lg"></i>
+                            <span>Studio Radiowe: +48 22 123 45 67</span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4 pt-4">
+                        <a href="https://facebook.com/aurafm" target="_blank" class="p-3 rounded-full bg-purple-950/50 hover:bg-purple-800 text-purple-300 hover:text-white transition-colors">
+                            <i class="fa-brands fa-facebook-f w-4 h-4 text-center"></i>
+                        </a>
+                        <a href="https://instagram.com/aurafm" target="_blank" class="p-3 rounded-full bg-purple-950/50 hover:bg-purple-800 text-purple-300 hover:text-white transition-colors">
+                            <i class="fa-brands fa-instagram w-4 h-4 text-center"></i>
+                        </a>
+                        <a href="https://youtube.com/c/aurafm" target="_blank" class="p-3 rounded-full bg-purple-950/50 hover:bg-purple-800 text-purple-300 hover:text-white transition-colors">
+                            <i class="fa-brands fa-youtube w-4 h-4 text-center"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 bg-[#0d021a] p-8 rounded-3xl border border-purple-900/30">
+                    <div id="contact-success" class="hidden text-center py-12 space-y-4">
+                        <i class="fa-solid fa-circle-check text-emerald-400 text-5xl animate-bounce"></i>
+                        <h3 class="text-2xl font-bold text-white">Dziękujemy za wiadomość!</h3>
+                        <p class="text-sm text-purple-300">Skontaktujemy się z Tobą najszybciej jak to możliwe.</p>
+                        <button onclick="resetContactForm()" class="mt-4 px-6 py-2 rounded-full bg-purple-600 text-white text-xs font-bold uppercase tracking-wider">
+                            Wyślij kolejną wiadomość
+                        </button>
+                    </div>
+
+                    <form id="contact-form" onsubmit="handleContactSubmit(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-purple-300 uppercase mb-2">Imię i Nazwisko</label>
+                            <input required type="text" placeholder="Twoje imię..." class="w-full px-4 py-3 rounded-xl bg-purple-950/30 border border-purple-800/40 text-sm text-white focus:outline-none focus:border-purple-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-purple-300 uppercase mb-2">Adres E-mail</label>
+                            <input required type="email" placeholder="twoj@email.com..." class="w-full px-4 py-3 rounded-xl bg-purple-950/30 border border-purple-800/40 text-sm text-white focus:outline-none focus:border-purple-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-purple-300 uppercase mb-2">Wiadomość / Pozdrowienia</label>
+                            <textarea required rows="4" placeholder="Napisz do nas..." class="w-full px-4 py-3 rounded-xl bg-purple-950/30 border border-purple-800/40 text-sm text-white focus:outline-none focus:border-purple-500"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm uppercase tracking-wider transition-colors shadow-lg shadow-purple-950/80">
+                            WYŚLIJ WIADOMOŚĆ
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ==========================================
+        STOPKA (FOOTER)
+    ========================================== -->
+    <footer class="bg-[#05000a] border-t border-purple-900/40 py-12 text-sm text-gray-400 relative z-10 pb-28">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+            
+            <div class="flex flex-col items-center md:items-start gap-2">
+                <img 
+                    src="logo.png" 
+                    alt="AURAFM Logo" 
+                    class="h-8 w-auto object-contain drop-shadow-[0_0_8px_rgba(168,85,247,0.3)]"
+                    onerror="this.onerror=null; this.src='aurademo2.png';"
+                />
+                <p class="text-xs text-purple-300/60 mt-1">Twoja muzyka. Twój klimat. Twoje radio.</p>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-6 text-xs font-medium text-purple-300/80">
+                <a href="#hero" class="hover:text-white">Start</a>
+                <a href="#now-playing" class="hover:text-white">Radio</a>
+                <a href="#schedule" class="hover:text-white">Ramówka</a>
+                <a href="#top100" class="hover:text-white">Top 100</a>
+                <a href="#contact" class="hover:text-white">Kontakt</a>
+            </div>
+
+            <div class="text-xs text-purple-400/50">
+                © 2026 AURAFM. Wszelkie prawa zastrzeżone.
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- ==========================================
+        STICKY / FLOATING PLAYER (PRZYMOCOWANY NA DOLE)
+    ========================================== -->
+    <div class="fixed bottom-0 left-0 right-0 z-50 bg-[#0a0115]/95 border-t border-purple-700/40 backdrop-blur-lg px-4 py-3 shadow-2xl">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            
+            <div class="flex items-center gap-3 min-w-0">
+                <img id="bar-song-art" src="https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=600&q=80" alt="Okładka" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl object-cover shadow-md border border-purple-500/30 flex-shrink-0">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                        <span class="text-[10px] font-bold text-red-400 uppercase tracking-wider">ON AIR</span>
+                    </div>
+                    <p id="bar-song-title" class="text-sm font-bold text-white truncate leading-tight">Midnight City Lights</p>
+                    <p id="bar-song-artist" class="text-xs text-purple-300/80 truncate">Aura Soundscape & Synthwave</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button onclick="togglePlay()" class="p-3 sm:p-4 rounded-full bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg hover:scale-105 transition-transform">
+                    <i class="fa-solid fa-play text-base" id="bar-play-icon"></i>
+                </button>
+            </div>
+
+            <div class="hidden sm:flex items-center gap-3">
+                <button onclick="toggleMute()" class="text-purple-300 hover:text-white transition-colors">
+                    <i class="fa-solid fa-volume-high text-lg" id="mute-icon"></i>
+                </button>
+                <input 
+                    type="range" 
+                    id="volume-slider"
+                    min="0" 
+                    max="1" 
+                    step="0.01" 
+                    value="0.8"
+                    oninput="handleVolume(this.value)"
+                    class="w-24 accent-purple-500 bg-purple-900/50 rounded-lg h-1.5 cursor-pointer"
+                >
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==========================================
+        LOGIKA JAVASCRIPT
+    ========================================== -->
+    <script>
+        // 1. KONFIGURACJA RADIA
+        const CONFIG = {
+            AZURACAST_API_URL: 'https://superfm-debica.loophole.site/api/nowplaying/1',
+            RADIO_STREAM_URL: 'https://superfm-debica.loophole.site/listen/aura/radio.mp3',
+            REFRESH_INTERVAL: 10000
+        };
+
+        // 2. MOCK DANE DLA AZURACAST (Gdy API nie jest jeszcze podłączone)
+        const MOCK_DATA = {
+            station: { name: "AURAFM" },
+            listeners: { total: 1420 },
+            live: { is_live: true, streamer_name: "DJ Alex Night" },
+            now_playing: {
+                song: {
+                    title: "Midnight City Lights",
+                    artist: "Aura Soundscape & Synthwave",
+                    art: "https://images.unsplash.com/photo-1614613535308-eb5fbd3d2c17?auto=format&fit=crop&w=600&q=80",
+                    album: "Neon Dreams 2026"
+                },
+                playlist: "AURAFM Main Mix"
+            },
+            song_history: [
+                { song: { title: "Starlight Echoes", artist: "Luna Wave", art: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=300&q=80" }, played_at: Date.now() / 1000 - 300 },
+                { song: { title: "Cyber Pulse", artist: "Electro Mind", art: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=300&q=80" }, played_at: Date.now() / 1000 - 650 },
+                { song: { title: "Purple Horizon", artist: "Velvet Groove", art: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=300&q=80" }, played_at: Date.now() / 1000 - 980 },
+                { song: { title: "Future Bass line", artist: "Kev & Beats", art: "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=300&q=80" }, played_at: Date.now() / 1000 - 1300 }
+            ]
+        };
+
+        // DANE RAMÓWKI
+        const SCHEDULE_DATA = {
+            "Poniedziałek": [
+                { time: "06:00 - 10:00", title: "AURA MORNING SHOW", host: "Kamil & Marta", desc: "Dobre muzyczne wybudzenie i porcja energii na cały dzień." },
+                { time: "10:00 - 14:00", title: "WORK & GROOVE", host: "Ania Kowalska", desc: "Najlepsze brzmienia towarzyszące w pracy." },
+                { time: "14:00 - 18:00", title: "AURAFM DRIVE", host: "DJ Alex", desc: "Dynamiczne kawałki na powrót do domu." },
+                { time: "18:00 - 22:00", title: "CLUB SELECT", host: "Dave V", desc: "Najnowsze klubowe premiery i remiksy." }
+            ],
+            "Wtorek": [
+                { time: "06:00 - 10:00", title: "AURA MORNING SHOW", host: "Kamil & Marta", desc: "Poranny impuls energetyczny." },
+                { time: "10:00 - 15:00", title: "CHILL OUT ZONE", host: "Michał B.", desc: "Spokojny rytm i relaksująca muzyka." },
+                { time: "15:00 - 19:00", title: "AFTERNOON VIBES", host: "DJ Alex", desc: "Hity ze list przebojów." }
+            ],
+            "Środa": [
+                { time: "06:00 - 10:00", title: "AURA MORNING SHOW", host: "Kamil & Marta", desc: "Szybka porcja dobrego humoru." },
+                { time: "12:00 - 16:00", title: "ELECTRONIC HUB", host: "Elena R.", desc: "Europejska scena klubowa." }
+            ],
+            "Czwartek": [
+                { time: "06:00 - 10:00", title: "AURA MORNING SHOW", host: "Kamil & Marta", desc: "Poranny rozruch." },
+                { time: "16:00 - 20:00", title: "WEEKEND PREVIEW", host: "DJ Alex", desc: "Muzyczny wstęp do weekendu." }
+            ],
+            "Piątek": [
+                { time: "06:00 - 10:00", title: "AURA MORNING SHOW", host: "Kamil & Marta", desc: "Piątkowa gorączka." },
+                { time: "18:00 - 22:00", title: "WEEKEND START LIVE", host: "Guest DJs", desc: "Ekskluzywne sety na żywo." }
+            ],
+            "Sobota": [
+                { time: "10:00 - 14:00", title: "SATURDAY LAZY BASS", host: "Klara S.", desc: "Soul, funk i chill." },
+                { time: "20:00 - 02:00", title: "AURAFM NIGHT CLUB", host: "DJ Alex Night", desc: "Sobotnie granie." }
+            ],
+            "Niedziela": [
+                { time: "10:00 - 14:00", title: "SUNDAY SUNDOWN", host: "Marek", desc: "Leniwa niedziela." }
+            ]
+        };
+
+        // DANE DJS
+        const DJS_DATA = [
+            { id: 1, name: "DJ Alex Night", show: "AURAFM DRIVE", day: "Pon - Piątek 14:00", desc: "Specjalista od mocnych beatów, synthwave oraz house.", img: "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=400&q=80" },
+            { id: 2, name: "Marta & Kamil", show: "AURA MORNING SHOW", day: "Pon - Piątek 06:00", desc: "Zwariowany duet poranny na wesoły start dnia.", img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80" },
+            { id: 3, name: "Elena R.", show: "ELECTRONIC HUB", day: "Środa 12:00", desc: "Promotorka niezależnej sceny elektronicznej z Berlina.", img: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80" },
+            { id: 4, name: "Dave V", show: "CLUB SELECT", day: "Piątek 22:00", desc: "Rezydent klubów z ponad 10-letnim doświadczeniem.", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80" }
+        ];
+
+        // STAN APLIKACJI
+        let isPlaying = false;
+        let activeScheduleDay = "Poniedziałek";
+        const audio = document.getElementById('audio-player');
+
+        // INICJALIZACJA
+        window.addEventListener('DOMContentLoaded', () => {
+            audio.src = CONFIG.RADIO_STREAM_URL;
+            audio.volume = 0.8;
+
+            fetchAzuraCastData();
+            setInterval(fetchAzuraCastData, CONFIG.REFRESH_INTERVAL);
+
+            renderScheduleDays();
+            renderScheduleItems();
+            renderTop100(TOP100_DATA);
+            renderDjs();
+            startVisualizer();
+        });
+
+        // POLECANIE / INTEGRACJA AZURACAST API
+        async function fetchAzuraCastData() {
+            try {
+                const res = await fetch(CONFIG.AZURACAST_API_URL);
+                if (!res.ok) throw new Error('Problem z odpowiedzią AzuraCast');
+                const data = await res.json();
+                
+                document.getElementById('fallback-banner').classList.add('hidden');
+                updateUI({
+                    songTitle: data.now_playing?.song?.title || "Nieznany utwór",
+                    artist: data.now_playing?.song?.artist || "AURAFM",
+                    album: data.now_playing?.song?.album || "Radio Digital",
+                    art: data.now_playing?.song?.art || MOCK_DATA.now_playing.song.art,
+                    playlist: data.now_playing?.playlist || "Main Stream",
+                    listeners: data.listeners?.total || 0,
+                    host: data.live?.streamer_name || "Automix",
+                    history: data.song_history || []
+                });
+            } catch (err) {
+                // Pokazuj banner ostrzegawczy i załaduj dane mockowe
+                document.getElementById('fallback-banner').classList.remove('hidden');
+                updateUI({
+                    songTitle: MOCK_DATA.now_playing.song.title,
+                    artist: MOCK_DATA.now_playing.song.artist,
+                    album: MOCK_DATA.now_playing.song.album,
+                    art: MOCK_DATA.now_playing.song.art,
+                    playlist: MOCK_DATA.now_playing.playlist,
+                    listeners: MOCK_DATA.listeners.total,
+                    host: MOCK_DATA.live.streamer_name,
+                    history: MOCK_DATA.song_history
+                });
+            }
+        }
+
+        function updateUI(data) {
+            // Aktualizacja sekcji Hero
+            document.getElementById('hero-song-title').textContent = data.songTitle;
+            document.getElementById('hero-song-artist').textContent = data.artist;
+            document.getElementById('hero-song-album').textContent = data.album;
+            document.getElementById('hero-song-art').src = data.art;
+            document.getElementById('hero-bg-art').style.backgroundImage = `url('${data.art}')`;
+            document.getElementById('stat-listeners').textContent = data.listeners;
+
+            // Aktualizacja Teraz na antenie
+            document.getElementById('now-song-title').textContent = data.songTitle;
+            document.getElementById('now-song-artist').textContent = data.artist;
+            document.getElementById('now-song-art').src = data.art;
+            document.getElementById('now-playlist-title').textContent = `Audycja: ${data.playlist}`;
+            document.getElementById('now-listeners-count').textContent = `${data.listeners} Słuchaczy`;
+            document.getElementById('now-host-name').textContent = data.host;
+
+            // Aktualizacja paska dolnego (Floating Player)
+            document.getElementById('bar-song-title').textContent = data.songTitle;
+            document.getElementById('bar-song-artist').textContent = data.artist;
+            document.getElementById('bar-song-art').src = data.art;
+
+            // Histora odtwarzania
+            const historyContainer = document.getElementById('history-container');
+            historyContainer.innerHTML = '';
+            data.history.slice(0, 4).forEach(item => {
+                const timeStr = item.played_at ? new Date(item.played_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Przed chwilą';
+                const el = document.createElement('div');
+                el.className = 'flex items-center gap-3 p-2 rounded-xl hover:bg-purple-900/20 transition-colors';
+                el.innerHTML = `
+                    <img src="${item.song.art || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=300&q=80'}" class="w-12 h-12 rounded-lg object-cover flex-shrink-0">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-bold text-gray-200 truncate">${item.song.title}</p>
+                        <p class="text-xs text-purple-300/70 truncate">${item.song.artist}</p>
+                    </div>
+                    <span class="text-[10px] text-gray-500 font-mono">${timeStr}</span>
+                `;
+                historyContainer.appendChild(el);
+            });
+        }
+
+        // KONTROLA AUDIO
+        function togglePlay() {
+            if (isPlaying) {
+                audio.pause();
+                isPlaying = false;
+                updatePlayButtons(false);
+            } else {
+                audio.src = CONFIG.RADIO_STREAM_URL;
+                audio.play().then(() => {
+                    isPlaying = true;
+                    updatePlayButtons(true);
+                }).catch(err => {
+                    console.error("Błąd startu audio:", err);
+                });
+            }
+        }
+
+        function updatePlayButtons(playing) {
+            const navText = document.getElementById('btn-nav-text');
+            const heroBtnText = document.getElementById('hero-btn-text');
+            const heroBtnIcon = document.getElementById('hero-btn-icon');
+            const barIcon = document.getElementById('bar-play-icon');
+
+            if (playing) {
+                if (navText) navText.textContent = 'SŁUCHASZ NA ŻYWO';
+                if (heroBtnText) heroBtnText.textContent = 'PAUZA STREAMU';
+                if (heroBtnIcon) heroBtnIcon.className = 'fa-solid fa-pause text-sm';
+                if (barIcon) barIcon.className = 'fa-solid fa-pause text-base';
+            } else {
+                if (navText) navText.textContent = '▶ SŁUCHAJ NA ŻYWO';
+                if (heroBtnText) heroBtnText.textContent = '▶ SŁUCHAJ TERAZ';
+                if (heroBtnIcon) heroBtnIcon.className = 'fa-solid fa-play text-sm';
+                if (barIcon) barIcon.className = 'fa-solid fa-play text-base';
+            }
+        }
+
+        function handleVolume(val) {
+            audio.volume = val;
+            const muteIcon = document.getElementById('mute-icon');
+            if (val == 0) {
+                muteIcon.className = 'fa-solid fa-volume-xmark text-lg text-red-400';
+            } else {
+                muteIcon.className = 'fa-solid fa-volume-high text-lg';
+            }
+        }
+
+        function toggleMute() {
+            const slider = document.getElementById('volume-slider');
+            if (audio.volume > 0) {
+                audio.volume = 0;
+                slider.value = 0;
+                handleVolume(0);
+            } else {
+                audio.volume = 0.8;
+                slider.value = 0.8;
+                handleVolume(0.8);
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // RENDEROWANIE RAMÓWKI
+        function renderScheduleDays() {
+            const container = document.getElementById('schedule-days-container');
+            container.innerHTML = '';
+            Object.keys(SCHEDULE_DATA).forEach(day => {
+                const btn = document.createElement('button');
+                btn.className = `px-5 py-2.5 rounded-full text-sm font-semibold transition-all ${
+                    activeScheduleDay === day
+                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/50 scale-105'
+                        : 'bg-purple-950/30 text-purple-300/70 hover:bg-purple-900/40 hover:text-white border border-purple-900/30'
+                }`;
+                btn.textContent = day;
+                btn.onclick = () => {
+                    activeScheduleDay = day;
+                    renderScheduleDays();
+                    renderScheduleItems();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderScheduleItems() {
+            const container = document.getElementById('schedule-items-container');
+            container.innerHTML = '';
+            const items = SCHEDULE_DATA[activeScheduleDay] || [];
+
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'bg-gradient-to-r from-[#0d021a] to-[#130326] p-5 rounded-2xl border border-purple-900/30 hover:border-purple-600/50 transition-all flex flex-col justify-between';
+                card.innerHTML = `
+                    <div>
+                        <div class="inline-block px-3 py-1 rounded-md bg-purple-900/40 text-purple-300 font-mono text-xs font-bold mb-3">
+                            ${item.time}
+                        </div>
+                        <h4 class="text-lg font-bold text-white mb-1">${item.title}</h4>
+                        <p class="text-xs text-purple-400 font-medium mb-2">Prowadzenie: ${item.host}</p>
+                        <p class="text-xs text-gray-400 line-clamp-2">${item.desc}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // RENDEROWANIE TOP 100
+        function renderTop100(list) {
+            const container = document.getElementById('top100-container');
+            container.innerHTML = '';
+            list.forEach(track => {
+                const card = document.createElement('div');
+                card.className = 'bg-[#0d021a] p-4 rounded-2xl border border-purple-900/30 hover:border-purple-600/40 transition-all flex items-center gap-4 group';
+                card.innerHTML = `
+                    <span class="text-xl font-black text-purple-500/50 w-6 text-center">${track.id}</span>
+                    <img src="${track.art}" alt="${track.title}" class="w-14 h-14 rounded-xl object-cover">
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-sm font-bold text-white truncate">${track.title}</h4>
+                        <p class="text-xs text-purple-300/70 truncate">${track.artist}</p>
+                        <span class="text-[10px] text-gray-500 truncate block mt-0.5">${track.album}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function handleTopSearch() {
+            const query = document.getElementById('top-search-input').value.toLowerCase();
+            const filtered = TOP100_DATA.filter(t => 
+                t.title.toLowerCase().includes(query) || 
+                t.artist.toLowerCase().includes(query)
+            );
+            renderTop100(filtered);
+        }
+
+        // RENDEROWANIE PROWADZĄCYCH
+        function renderDjs() {
+            const container = document.getElementById('djs-container');
+            container.innerHTML = '';
+            DJS_DATA.forEach(dj => {
+                const card = document.createElement('div');
+                card.className = 'bg-[#0d021a] rounded-2xl overflow-hidden border border-purple-900/30 hover:border-purple-600/50 transition-all group';
+                card.innerHTML = `
+                    <div class="h-48 overflow-hidden relative">
+                        <img src="${dj.img}" alt="${dj.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#0d021a] via-transparent to-transparent"></div>
+                    </div>
+                    <div class="p-5">
+                        <h3 class="text-lg font-bold text-white mb-0.5">${dj.name}</h3>
+                        <p class="text-xs text-purple-400 font-semibold mb-2">${dj.show}</p>
+                        <p class="text-[11px] text-purple-300/60 font-mono mb-3">${dj.day}</p>
+                        <p class="text-xs text-gray-400 leading-relaxed">${dj.desc}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // FORMULARZ KONTAKTOWY
+        function handleContactSubmit(e) {
+            e.preventDefault();
+            document.getElementById('contact-form').classList.add('hidden');
+            document.getElementById('contact-success').classList.remove('hidden');
+        }
+
+        function resetContactForm() {
+            document.getElementById('contact-form').reset();
+            document.getElementById('contact-form').classList.remove('hidden');
+            document.getElementById('contact-success').classList.add('hidden');
+        }
+
+        // CANVAS SOUND VISUALIZER
+        function startVisualizer() {
+            const canvas = document.getElementById('visualizer-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                const bars = 30;
+                const width = canvas.width / bars;
+
+                for (let i = 0; i < bars; i++) {
+                    let height = isPlaying ? Math.random() * canvas.height * 0.85 + 5 : 4;
+                    ctx.fillStyle = isPlaying ? '#c084fc' : '#4c1d95';
+                    ctx.shadowBlur = isPlaying ? 8 : 0;
+                    ctx.shadowColor = '#a855f7';
+                    ctx.fillRect(i * width, canvas.height - height, width - 2, height);
+                }
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+    </script>
+</body>
+</html>
